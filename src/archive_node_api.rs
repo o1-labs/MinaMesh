@@ -23,16 +23,14 @@
 //!   * zkApp commands are not itemized (same as the indexer path).
 
 use async_trait::async_trait;
-use coinbase_mesh::models::{
-  AccountBalanceResponse, BlockIdentifier, PartialBlockIdentifier, SearchTransactionsRequest,
-  SearchTransactionsResponse,
-};
+use coinbase_mesh::models::{BlockIdentifier, PartialBlockIdentifier, SearchTransactionsRequest};
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::json;
 
 use crate::{
-  ArchiveBlock, ArchiveTip, InternalCommandMetadata, InternalCommandType, MinaArchive, MinaMeshError, Payment,
-  Provenance, TransactionStatus, UserCommandMetadata, UserCommandType,
+  ArchiveAccountBalance, ArchiveBlock, ArchiveTip, ArchiveTransactionPage, InternalCommandMetadata,
+  InternalCommandType, MinaArchive, MinaMeshError, Payment, PaymentHistory, Provenance, TransactionStatus,
+  UserCommandMetadata, UserCommandType,
 };
 
 /// HTTP GraphQL client for a running `Archive-Node-API` server.
@@ -295,7 +293,7 @@ impl MinaArchive for ArchiveNodeApiArchive {
     _public_key: &str,
     _metadata: Option<serde_json::Value>,
     _partial: &PartialBlockIdentifier,
-  ) -> Result<AccountBalanceResponse, MinaMeshError> {
+  ) -> Result<ArchiveAccountBalance, MinaMeshError> {
     // Needs a historical ledger-account query — tracked upstream: o1-labs/Archive-Node-API#200.
     Err(MinaMeshError::Exception(
       "archive-node-api backend does not expose ledger account state; historical balance is unsupported".to_string(),
@@ -305,7 +303,7 @@ impl MinaArchive for ArchiveNodeApiArchive {
   async fn search_transactions(
     &self,
     _req: &SearchTransactionsRequest,
-  ) -> Result<SearchTransactionsResponse, MinaMeshError> {
+  ) -> Result<ArchiveTransactionPage, MinaMeshError> {
     // Needs an account-scoped transaction query — tracked upstream: o1-labs/Archive-Node-API#200.
     Err(MinaMeshError::Exception(
       "archive-node-api backend does not support account-scoped transaction search".to_string(),
@@ -319,11 +317,11 @@ impl MinaArchive for ArchiveNodeApiArchive {
     ))
   }
 
-  async fn payment_in_history(&self, _payment: &Payment) -> Result<bool, MinaMeshError> {
+  async fn payment_in_history(&self, _payment: &Payment) -> Result<PaymentHistory, MinaMeshError> {
     // No tx-by-hash / account search on this backend, so an exact-duplicate check isn't
-    // possible. Report "not found": a genuine duplicate then surfaces as a bad-nonce submit
-    // error rather than the more specific duplicate error (this path is best-effort refinement).
-    Ok(false)
+    // possible. This used to report "not found", which is a false negative dressed as an
+    // answer; `Unknown` says the same thing without asserting the payment is new.
+    Ok(PaymentHistory::Unknown)
   }
 }
 
