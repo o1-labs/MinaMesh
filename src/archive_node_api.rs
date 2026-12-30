@@ -31,8 +31,8 @@ use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::json;
 
 use crate::{
-  ArchiveBlock, ArchiveTip, InternalCommandMetadata, InternalCommandType, MinaArchive, MinaMeshError, Payment,
-  Provenance, TransactionStatus, UserCommandMetadata, UserCommandType,
+  ArchiveBlock, ArchiveProvenance, ArchiveTip, InternalCommandMetadata, InternalCommandType, MinaArchive,
+  MinaMeshError, Payment, TransactionStatus, UserCommandMetadata, UserCommandType,
 };
 
 /// HTTP GraphQL client for a running `Archive-Node-API` server.
@@ -145,7 +145,7 @@ impl AnaBlock {
       feeTransfer { recipient fee type } }";
 }
 
-/// Archive-Node-API history adapter. `provenance() == TrustedArchive` — it reads the same
+/// Archive-Node-API history adapter. `provenance() == Trusted` — it reads the same
 /// archive Postgres a [`crate::PostgresArchive`] would, just through the API's GraphQL.
 #[derive(Debug)]
 pub struct ArchiveNodeApiArchive {
@@ -258,8 +258,8 @@ impl ArchiveNodeApiArchive {
 
 #[async_trait]
 impl MinaArchive for ArchiveNodeApiArchive {
-  fn provenance(&self) -> Provenance {
-    Provenance::TrustedArchive
+  fn provenance(&self) -> ArchiveProvenance {
+    ArchiveProvenance::Trusted
   }
 
   async fn tip(&self) -> Result<ArchiveTip, MinaMeshError> {
